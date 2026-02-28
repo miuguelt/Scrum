@@ -814,6 +814,36 @@ class ScrumApp {
             color: data.points > 10 ? 'priority-high' : data.points > 5 ? 'priority-medium' : 'priority-low'
         }));
 
+        // Optimized: Calculate stats and matrix groups in a single pass
+        let totalStoryPoints = 0;
+        const matrixGroups = {
+            quickWins: '',
+            strategicProjects: '',
+            minorTasks: '',
+            postpone: ''
+        };
+
+        stories.forEach(s => {
+            totalStoryPoints += s.points;
+            const tag = `<span class="mini-tag" onclick="app.showStoryDetail('${s.id}')">${s.id}</span>`;
+
+            if (s.points <= 8) {
+                if (s.value === 'Vital' || s.value === 'Crítico') {
+                    matrixGroups.quickWins += tag;
+                } else if (s.value === 'Sostenible' || s.value === 'Ecoeficiencia') {
+                    matrixGroups.minorTasks += tag;
+                }
+            } else {
+                if (s.value === 'Vital' || s.value === 'Crítico' || s.value === 'Estratégico') {
+                    matrixGroups.strategicProjects += tag;
+                } else if (s.value === 'Innovación' || s.value === 'Sostenible') {
+                    matrixGroups.postpone += tag;
+                }
+            }
+        });
+
+        const averageEffort = stories.length ? (totalStoryPoints / stories.length).toFixed(1) : 0;
+
         // Render Dashboard View
         grid.innerHTML = `
             <div class="backlog-dashboard">
@@ -824,11 +854,11 @@ class ScrumApp {
                     </div>
                     <div class="stat-item">
                         <span class="label">Total Story Points</span>
-                        <span class="value">${stories.reduce((acc, s) => acc + s.points, 0)}</span>
+                        <span class="value">${totalStoryPoints}</span>
                     </div>
                     <div class="stat-item">
                         <span class="label">Esfuerzo Promedio</span>
-                        <span class="value">${(stories.reduce((acc, s) => acc + s.points, 0) / stories.length).toFixed(1)} SP</span>
+                        <span class="value">${averageEffort} SP</span>
                     </div>
                 </div>
 
@@ -865,25 +895,25 @@ class ScrumApp {
                             <div class="matrix-cell high-value-low-effort">
                                 <span class="matrix-label">Ganes Rápidos</span>
                                 <div class="cell-content">
-                                    ${stories.filter(s => s.points <= 8 && (s.value === 'Vital' || s.value === 'Crítico')).map(s => `<span class="mini-tag" onclick="app.showStoryDetail('${s.id}')">${s.id}</span>`).join('')}
+                                    ${matrixGroups.quickWins}
                                 </div>
                             </div>
                             <div class="matrix-cell high-value-high-effort">
                                 <span class="matrix-label">Proyectos Estratégicos</span>
                                 <div class="cell-content">
-                                    ${stories.filter(s => s.points > 8 && (s.value === 'Vital' || s.value === 'Crítico' || s.value === 'Estratégico')).map(s => `<span class="mini-tag" onclick="app.showStoryDetail('${s.id}')">${s.id}</span>`).join('')}
+                                    ${matrixGroups.strategicProjects}
                                 </div>
                             </div>
                             <div class="matrix-cell low-value-low-effort">
                                 <span class="matrix-label">Tareas Menores</span>
                                 <div class="cell-content">
-                                    ${stories.filter(s => s.points <= 8 && (s.value === 'Sostenible' || s.value === 'Ecoeficiencia')).map(s => `<span class="mini-tag" onclick="app.showStoryDetail('${s.id}')">${s.id}</span>`).join('')}
+                                    ${matrixGroups.minorTasks}
                                 </div>
                             </div>
                             <div class="matrix-cell low-value-high-effort">
                                 <span class="matrix-label">Posponer</span>
                                 <div class="cell-content">
-                                    ${stories.filter(s => s.points > 8 && (s.value === 'Innovación' || s.value === 'Sostenible')).map(s => `<span class="mini-tag" onclick="app.showStoryDetail('${s.id}')">${s.id}</span>`).join('')}
+                                    ${matrixGroups.postpone}
                                 </div>
                             </div>
                         </div>
